@@ -22,7 +22,7 @@
 
 > スクリーンショットは完全にプログラムでレンダリングしています（`scripts/screenshots.sh`：実際の `src/index.ts` が ANSI 行を出力 → PIL がセル単位で PNG を描画）。端末スクリーンショットの混入要素はありません。
 
-[pi](https://pi.dev) 用の 1 行フッター拡張 — 厳密に 1 行、トゥルーカラーバッジ、狭い端末では賢くセグメントを間引きます。statusline-pi の代替です。
+[pi](https://pi.dev) 用の 1 行フッター拡張 — 厳密に 1 行、トゥルーカラーバッジ、狭い端末では賢くセグメントを間引きます。
 
 ## プレビュー
 
@@ -37,7 +37,7 @@
 - **メイン行は厳密に 1 行**：独自コンテンツは 0 行目を占有し、どの幅でも折り返しません。収まらないセグメントは優先度順に破棄
 - **プラグイン行管理**：他プラグインの `setStatus` 内容は必ず別行へ（デフォルト `-1`、メイン行のすぐ下）。`/slim-footer` で数直線座標の行番号を割り当て（**正 = メイン行の上、負 = 下**）。**同じ番号は 1 行に同居**（半角スペース区切り）、異なる番号は別行。メニューは ±1..±9 の 18 スロット、設定ファイルでは ±99 の任意の整数を手書き可能
 - **破棄順**（数字が大きいほど先に破棄）：`cost(5) → tps(4) → git(3) → CTX(2) → model(1) → 権限モード(0、破棄しない)`
-- **権限モードは第一級市民**：permission-system の `yolo` は黄色の ` AUTO ` バッジとして描画（裸テキストの 2 行目ではありません）。`plan` → ` PLAN `、`ask` → ` ASK WHEN NEED ` も予約済み。他の拡張ステータスは素朴なグレーバッジ
+- **権限モードは第一級市民**：permission-system の `auto-approve` は黄色の ` AUTO ` バッジとして描画（裸テキストの 2 行目ではありません）。`plan` → ` PLAN `、`ask` → ` ASK WHEN NEED ` も予約済み。他の拡張ステータスは素朴なグレーバッジ
 - **2 つのテーマ**、`/slim-footer` で切り替え：
   - `badges`（A）：全反転バッジ、FACC スタイル
   - `mixed`（B）：状態はカラーバッジ + データは落ち着いた文字色、低刺激
@@ -46,7 +46,7 @@
 
 ## インストール
 
-`~/.pi/agent/settings.json` の `packages` に `npm:pi-slim-footer`（またはローカルパス）を追加し、`npm:statusline-pi` を削除します（両者ともフッターを乗っ取るため）：
+`~/.pi/agent/settings.json` の `packages` に `npm:pi-slim-footer`（またはローカルパス）を追加し、他のフッター拡張はすべて削除してください（フッターの制御を奪い合うため）：
 
 ```json
 {
@@ -89,12 +89,12 @@
 
 | セグメント | ソース |
 |---|---|
-| モードバッジ | `footerData.getExtensionStatuses()` のうち値が既知モード（yolo/plan/ask）のエントリ |
+| モードバッジ | `footerData.getExtensionStatuses()` のうち値が既知モード（auto-approve/plan/ask）のエントリ |
 | プラグイン行 | `footerData.getExtensionStatuses()` の残りのエントリを `pluginLines` で振り分け |
 | モデル / 思考レベル | `ctx.model` + `pi.getThinkingLevel()` |
 | CTX | `ctx.model.contextWindow` + `ctx.getContextUsage().tokens` |
 | git | `footerData.getGitBranch()`（pi 組み込み。git は exec しない） |
-| tps | `message_start/update/end` イベントから推定（statusline-pi から借用） |
+| tps | `message_start/update/end` イベントから推定 |
 | コスト | セッションブランチ上の assistant `usage.cost.total` の累計 |
 
 ## テスト（E2E）

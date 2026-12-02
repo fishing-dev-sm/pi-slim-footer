@@ -22,7 +22,7 @@
 
 > Screenshots are rendered purely programmatically (`scripts/screenshots.sh`: real `src/index.ts` emits ANSI lines → PIL draws the PNG cell by cell) — no terminal-screenshot artifacts.
 
-A one-line footer extension for [pi](https://pi.dev) — strictly one line, true-color badges, smart segment dropping on narrow terminals. Replaces statusline-pi.
+A one-line footer extension for [pi](https://pi.dev) — strictly one line, true-color badges, smart segment dropping on narrow terminals.
 
 ## Preview
 
@@ -37,7 +37,7 @@ Wide terminal (badges theme, true-color inverted badges): mode / model + thinkin
 - **Main line strictly single-line**: our own content owns line 0 and never wraps at any width; segments that don't fit are dropped by priority
 - **Plugin line management**: other plugins' `setStatus` content must go on separate lines (default `-1`, right below the main line). `/slim-footer` assigns line numbers on a number-line axis (**positive = above the main line, negative = below**); **same number = share one line** (space-separated), different numbers get separate lines. The menu offers ±1..±9 (18 slots); the config file accepts any integer in ±99
 - **Drop order** (higher number drops first): `cost(5) → tps(4) → git(3) → CTX(2) → model(1) → permission mode (0, never dropped)`
-- **Permission mode as a first-class citizen**: permission-system's `yolo` renders as a yellow ` AUTO ` badge (no longer a bare-text second line); `plan` → ` PLAN ` and `ask` → ` ASK WHEN NEED ` are reserved; other extension statuses get a plain gray badge
+- **Permission mode as a first-class citizen**: permission-system's `auto-approve` renders as a yellow ` AUTO ` badge (no longer a bare-text second line); `plan` → ` PLAN ` and `ask` → ` ASK WHEN NEED ` are reserved; other extension statuses get a plain gray badge
 - **Two themes**, switch via `/slim-footer`:
   - `badges` (A): all inverted badges, FACC style
   - `mixed` (B): colored status badges + muted data text, low-stimulation
@@ -46,7 +46,7 @@ Wide terminal (badges theme, true-color inverted badges): mode / model + thinkin
 
 ## Installation
 
-Add `npm:pi-slim-footer` (or a local path) to `packages` in `~/.pi/agent/settings.json`, and remove `npm:statusline-pi` (both take over the footer):
+Add `npm:pi-slim-footer` (or a local path) to `packages` in `~/.pi/agent/settings.json`, and remove any other footer extensions (they race for control of the footer):
 
 ```json
 {
@@ -89,12 +89,12 @@ Add `npm:pi-slim-footer` (or a local path) to `packages` in `~/.pi/agent/setting
 
 | Segment | Source |
 |---|---|
-| Mode badge | Entries in `footerData.getExtensionStatuses()` whose value is a known mode (yolo/plan/ask) |
+| Mode badge | Entries in `footerData.getExtensionStatuses()` whose value is a known mode (auto-approve/plan/ask) |
 | Plugin lines | All other entries from `footerData.getExtensionStatuses()`, split by `pluginLines` |
 | Model / thinking level | `ctx.model` + `pi.getThinkingLevel()` |
 | CTX | `ctx.model.contextWindow` + `ctx.getContextUsage().tokens` |
 | git | `footerData.getGitBranch()` (built into pi, no git exec) |
-| tps | Estimated from `message_start/update/end` events (borrowed from statusline-pi) |
+| tps | Estimated from `message_start/update/end` events |
 | cost | Sum of assistant `usage.cost.total` along the session branch |
 
 ## Tests (E2E)

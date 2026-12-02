@@ -9,7 +9,7 @@
  * 配置文件接受 ±99 任意整数行号；/slim-footer 菜单提供 ±1..±9 共 18 个槽位。
  *
  * 第 0 行段落（左→右，括号内为丢弃优先级，0 = 永不丢弃，数字越大越先丢）：
- *   [0] 权限模式徽章：yolo→` AUTO `（黄）、plan→` PLAN `（紫）、ask/default→` ASK WHEN NEED `（灰）
+ *   [0] 权限模式徽章：auto-approve→` AUTO `（黄）、plan→` PLAN `（紫）、ask/default→` ASK WHEN NEED `（灰）
  *   [1] 模型 ` provider/id thinking `（深灰底）
  *   [2] CTX ` CTX ` + 8 格 braille 条（⣀⣤⣶⣿）+ ` pct%·win `，用量五段变色（绿黄橙红深红）
  *   [3] git ` ⎇ branch `（紫底，无分支不显示）
@@ -211,14 +211,17 @@ function brailleBar(frac: number, color: string, style: StyleFn, cells = 8): str
 }
 
 // ── 权限模式徽章（核心：扩展 status 一等公民）─────────────────
-// permission-system 现状只发 "yolo"（其 src/config/status.ts），plan/ask 映射为预留
-const KNOWN_MODES = new Set(["yolo", "auto", "plan", "ask", "default", "ask-when-need"]);
-const isModeStatus = (status: string) => KNOWN_MODES.has(status.trim().toLowerCase());
+// @gotgenes/pi-permission-system 46.x 起只发 "auto-approve"（src/authority/auto-approval.ts:58）
+// yolo/auto 是 <=45 旧版的遗留别名（yoloMode 已退役，仅保留兼容）；plan/ask 映射为预留
+const KNOWN_MODES = new Set(["auto-approve", "yolo", "auto", "plan", "ask", "default", "ask-when-need"]);
+const isAutoApprove = (s: string) => s === "yolo" || s === "auto" || s.startsWith("auto-approve");
+const isModeStatus = (status: string) =>
+	KNOWN_MODES.has(status.trim().toLowerCase()) || isAutoApprove(status.trim().toLowerCase());
 const sanitizeStatus = (text: string) => text.replace(/[\r\n\t]+/g, " ").trim();
 const hasOwnAnsi = (text: string) => /\x1b\[/.test(text); // 插件自带样式的 status 原样透传，不再包我们的徽章
 export function modeBadge(status: string, style: StyleFn, pal: Palette): string {
-	const s = status.toLowerCase();
-	if (s === "yolo" || s === "auto") return style(" AUTO ", contrastFg(pal.yellowBg), pal.yellowBg);
+	const s = status.trim().toLowerCase();
+	if (isAutoApprove(s)) return style(" AUTO ", contrastFg(pal.yellowBg), pal.yellowBg);
 	if (s === "plan") return style(" PLAN ", "#ffffff", pal.violetBg);
 	if (s === "ask" || s === "default" || s === "ask-when-need") return style(" ASK WHEN NEED ", "#ffffff", pal.zincBg);
 	return style(` ${status} `, "#ffffff", pal.zincBg); // 未知扩展 status：原样灰徽章
@@ -235,7 +238,8 @@ const fmtTps = (tps: number) => (tps < 100 ? tps.toFixed(1) : `${Math.round(tps)
 
 // ── 渲染输入 ──────────────────────────────────────────────────
 interface FooterInfo {
-	modeStatuses: string[]; // 已知模式 status（yolo/plan/ask…）→ 第 0 行模式徽章
+	modeStatuses: string[]; // 已知模式 status（auto-approve/plan/ask…）→ 第 0 行模式徽章
+	agyStatus: string | null; // pi-agy-acp 的 "agy" status（含其当前模型）→ 第 0 行绿色徽章，紧跟模式徽章
 	model: string; // "provider/id"
 	thinking: string | null;
 	ctxPct: number | null; // null = 无 contextWindow 数据
@@ -247,7 +251,7 @@ interface FooterInfo {
 	dir: string; // ~ 折叠后的 cwd
 }
 
-type Seg = [priority: number, text: string]; // 仅控制丢弃（0=永不丢）：cost5→tps4→git3→CTX2→模型1→模式0；显示顺序=插入顺序
+type Seg = [priority: number, text: string, tight?: boolean]; // tight=与前一段无缝拼（不插 join 空格）；priority 仅控制丢弃（0=永不丢）：cost5→tps4→git3→CTX2→模型1→模式/agy0；显示顺序=插入顺序
 
 // ═══════════════════════════════════════════════════════════════
 // 主题 A · badges —— 全徽章（每段反白）
@@ -255,6 +259,8 @@ type Seg = [priority: number, text: string]; // 仅控制丢弃（0=永不丢）
 function segmentsBadges(info: FooterInfo, style: StyleFn, pal: Palette): Seg[] {
 	const segs: Seg[] = [];
 	for (const st of info.modeStatuses) segs.push([0, modeBadge(st, style, pal)]);
+	const agy = agySeg(info, style, pal);
+	if (agy) segs.push(agy);
 	segs.push([1, style(` ${info.model}${info.thinking ? ` ${info.thinking}` : ""} `, "#e2e8f0", pal.slateBg)]);
 	if (info.ctxPct !== null) {
 		const pc = ctxPhase(info.ctxPct, pal);
@@ -279,6 +285,8 @@ function segmentsBadges(info: FooterInfo, style: StyleFn, pal: Palette): Seg[] {
 function segmentsMixed(info: FooterInfo, style: StyleFn, pal: Palette): Seg[] {
 	const segs: Seg[] = [];
 	for (const st of info.modeStatuses) segs.push([0, modeBadge(st, style, pal)]);
+	const agy = agySeg(info, style, pal);
+	if (agy) segs.push(agy);
 	segs.push([1, style(info.model, "#cbd5e1") + (info.thinking ? style(` ${info.thinking}`, pal.dim) : "")]);
 	if (info.ctxPct !== null) {
 		const pc = ctxPhase(info.ctxPct, pal);
@@ -291,13 +299,23 @@ function segmentsMixed(info: FooterInfo, style: StyleFn, pal: Palette): Seg[] {
 	return segs;
 }
 
-// ── 组装：左段群 + 右对齐目录；超宽按优先级丢弃（数字大的先丢）──
+// ── agy 徽章（pi-agy-acp 的 status key="agy"，文本形如 `gemini-4-neon · high`）──
+// 紧跟在模式徽章之后（无缝紧贴），且自身按徽章规则保留前后各一个同底色空格（` ${body} `）
+const AGY_STATUS_KEY = "agy";
+function agySeg(info: FooterInfo, style: StyleFn, pal: Palette): Seg | null {
+	if (!info.agyStatus) return null;
+	const body = info.agyStatus;
+	const fg = contrastFg(pal.greenBg);
+	return [0, style(` ${body} `, fg, pal.greenBg), info.modeStatuses.length > 0];
+}
+
+// ── 组装：左段群 + 右对齐目录；超宽按优先级丢弃（数字大的先丢，同级从后往前丢）──
 function assemble(segs: Seg[], dir: string, width: number, style: StyleFn, pal: Palette): string {
 	const dirFull = style(` ${dir}`, pal.faint);
 	const dirBase = style(` ${basename(dir)}`, pal.faint);
 
 	const tryBuild = (list: Seg[], dirStr: string): string | null => {
-		const left = list.map(([, t]) => t).join(" ");
+		const left = list.map(([, t, tight], i) => (i === 0 || tight ? t : ` ${t}`)).join("");
 		const pad = width - visibleWidth(left) - visibleWidth(dirStr);
 		if (pad < 1) return null;
 		return left + " ".repeat(pad) + dirStr;
@@ -314,7 +332,8 @@ function assemble(segs: Seg[], dir: string, width: number, style: StyleFn, pal: 
 			return truncateToWidth(list[0][1], width);
 		}
 		const maxP = Math.max(...list.map(([p]) => p));
-		list = list.filter(([p]) => p !== maxP);
+		const idx = list.map(([p]) => p).lastIndexOf(maxP); // 同级只丢最后一个，避免一次丢光整行
+		list = list.filter((_, i) => i !== idx);
 	}
 }
 
@@ -323,7 +342,7 @@ export default function (pi: ExtensionAPI) {
 	let config = loadConfig();
 	let renderRequested: (() => void) | undefined;
 
-	// tps 追踪（逻辑抄 statusline-pi：完成响应聚合 + 进行中的实时估算）
+	// tps 追踪（完成响应聚合 + 进行中的实时估算）
 	let responseStartMs: number | undefined;
 	let liveOutputTokens = 0;
 	let doneOutputTokens = 0;
@@ -394,15 +413,21 @@ export default function (pi: ExtensionAPI) {
 					const provider = ctx.model?.provider;
 					const modelId = ctx.model?.id ? ctx.model.id.replace(/^models\//, "") : "no-model";
 
-					// 状态分发：已知模式（yolo/plan/ask…）→ 第 0 行模式徽章；
+					// 状态分发：已知模式（auto-approve/plan/ask…）→ 第 0 行模式徽章；
+					// agy（pi-agy-acp，含其当前模型）→ 第 0 行绿色徽章、紧跟模式徽章；
 					// 其他插件 status → 按 pluginLines 配置的行号分组（默认第 1 行）
 					const modeStatuses: string[] = [];
+					let agyStatus: string | null = null;
 					const otherByLine = new Map<number, string[]>();
 					lastStatusEntries = [];
 					for (const [key, rawText] of footerData.getExtensionStatuses?.() ?? []) {
 						const text = sanitizeStatus(rawText);
 						if (!text) continue;
 						lastStatusEntries.push([key, text]);
+						if (key === AGY_STATUS_KEY) {
+							agyStatus = text;
+							continue;
+						}
 						if (isModeStatus(text)) {
 							modeStatuses.push(text);
 							continue;
@@ -415,6 +440,7 @@ export default function (pi: ExtensionAPI) {
 
 					const info: FooterInfo = {
 						modeStatuses,
+						agyStatus,
 						model: provider ? `${provider}/${modelId}` : modelId,
 						thinking: thinking && thinking !== "off" ? thinking : null,
 						ctxPct: contextWindow > 0 ? Math.min(100, (usedTokens / contextWindow) * 100) : null,
@@ -511,7 +537,9 @@ export default function (pi: ExtensionAPI) {
 
 			// 可管理的插件 = 当前有非模式 status 的 key ∪ 配置里存过的 key
 			const manageableKeys = (): string[] => {
-				const modeKeys = new Set(lastStatusEntries.filter(([, t]) => isModeStatus(t)).map(([k]) => k));
+				const modeKeys = new Set(
+					lastStatusEntries.filter(([k, t]) => k === AGY_STATUS_KEY || isModeStatus(t)).map(([k]) => k),
+				);
 				const keys = new Set<string>([...lastStatusEntries.map(([k]) => k), ...Object.keys(config.pluginLines)]);
 				return [...keys].filter((k) => !modeKeys.has(k)).sort();
 			};

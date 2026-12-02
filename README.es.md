@@ -22,7 +22,7 @@ Tema **mixed** (insignias de estado en color + texto de datos atenuado)
 
 > Las capturas se renderizan de forma puramente programática (`scripts/screenshots.sh`: el `src/index.ts` real emite líneas ANSI → PIL dibuja el PNG celda a celda) — sin artefactos de captura de terminal.
 
-Una extensión de footer de una sola línea para [pi](https://pi.dev) — estrictamente una línea, insignias en color verdadero, descarte inteligente de segmentos en terminales estrechas. Sustituye a statusline-pi.
+Una extensión de footer de una sola línea para [pi](https://pi.dev) — estrictamente una línea, insignias en color verdadero, descarte inteligente de segmentos en terminales estrechas.
 
 ## Vista previa
 
@@ -37,7 +37,7 @@ Terminal ancha (tema badges, insignias invertidas en color verdadero): modo / mo
 - **Línea principal estrictamente única**: nuestro contenido es dueño de la línea 0 y nunca se ajusta a ninguna anchura; los segmentos que no caben se descartan por prioridad
 - **Gestión de líneas de plugins**: el contenido `setStatus` de otros plugins debe ir en líneas separadas (por defecto `-1`, justo debajo de la línea principal). `/slim-footer` asigna números de línea en un eje numérico (**positivo = encima de la línea principal, negativo = debajo**); **mismo número = comparten una línea** (separados por un espacio), números distintos ocupan líneas distintas. El menú ofrece ±1..±9 (18 ranuras); el archivo de configuración acepta cualquier entero en ±99
 - **Orden de descarte** (el número mayor se descarta primero): `cost(5) → tps(4) → git(3) → CTX(2) → model(1) → modo de permiso (0, nunca se descarta)`
-- **Modo de permiso como ciudadano de primera clase**: el `yolo` de permission-system se renderiza como insignia amarilla ` AUTO ` (ya no es una segunda línea de texto plano); `plan` → ` PLAN ` y `ask` → ` ASK WHEN NEED ` están reservados; los demás estados de extensiones reciben una insignia gris
+- **Modo de permiso como ciudadano de primera clase**: el `auto-approve` de permission-system se renderiza como insignia amarilla ` AUTO ` (ya no es una segunda línea de texto plano); `plan` → ` PLAN ` y `ask` → ` ASK WHEN NEED ` están reservados; los demás estados de extensiones reciben una insignia gris
 - **Dos temas**, se cambian con `/slim-footer`:
   - `badges` (A): todas las insignias invertidas, estilo FACC
   - `mixed` (B): insignias de estado en color + texto de datos atenuado, baja estimulación
@@ -46,7 +46,7 @@ Terminal ancha (tema badges, insignias invertidas en color verdadero): modo / mo
 
 ## Instalación
 
-Añade `npm:pi-slim-footer` (o una ruta local) a `packages` en `~/.pi/agent/settings.json`, y elimina `npm:statusline-pi` (ambos se hacen cargo del footer):
+Añade `npm:pi-slim-footer` (o una ruta local) a `packages` en `~/.pi/agent/settings.json`, y elimina cualquier otra extensión de footer (compiten por el control del footer):
 
 ```json
 {
@@ -89,12 +89,12 @@ Añade `npm:pi-slim-footer` (o una ruta local) a `packages` en `~/.pi/agent/sett
 
 | Segmento | Fuente |
 |---|---|
-| Insignia de modo | Entradas de `footerData.getExtensionStatuses()` cuyo valor es un modo conocido (yolo/plan/ask) |
+| Insignia de modo | Entradas de `footerData.getExtensionStatuses()` cuyo valor es un modo conocido (auto-approve/plan/ask) |
 | Líneas de plugins | El resto de entradas de `footerData.getExtensionStatuses()`, repartidas por `pluginLines` |
 | Modelo / nivel de pensamiento | `ctx.model` + `pi.getThinkingLevel()` |
 | CTX | `ctx.model.contextWindow` + `ctx.getContextUsage().tokens` |
 | git | `footerData.getGitBranch()` (integrado en pi, sin ejecutar git) |
-| tps | Estimado a partir de los eventos `message_start/update/end` (tomado de statusline-pi) |
+| tps | Estimado a partir de los eventos `message_start/update/end` |
 | coste | Suma de `usage.cost.total` de los mensajes assistant en la rama de sesión |
 
 ## Pruebas (E2E)

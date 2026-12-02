@@ -22,7 +22,7 @@
 
 > Die Screenshots werden rein programmatisch gerendert (`scripts/screenshots.sh`: das echte `src/index.ts` gibt ANSI-Zeilen aus → PIL zeichnet das PNG Zelle für Zelle) — ohne Artefakte echter Terminal-Screenshots.
 
-Eine Einzeilen-Footer-Erweiterung für [pi](https://pi.dev) — strikt eine Zeile, Echtfarb-Badges, intelligentes Verwerfen von Segmenten auf schmalen Terminals. Ersetzt statusline-pi.
+Eine Einzeilen-Footer-Erweiterung für [pi](https://pi.dev) — strikt eine Zeile, Echtfarb-Badges, intelligentes Verwerfen von Segmenten auf schmalen Terminals.
 
 ## Vorschau
 
@@ -37,7 +37,7 @@ Breites Terminal (badges-Theme, invertierte Echtfarb-Badges): Modus / Modell + D
 - **Hauptzeile strikt einzeilig**: Unsere Inhalte besitzen Zeile 0 und brechen bei keiner Breite um; Segmente, die nicht passen, werden nach Priorität verworfen
 - **Plugin-Zeilenverwaltung**: `setStatus`-Inhalte anderer Plugins müssen auf separaten Zeilen stehen (Standard `-1`, direkt unter der Hauptzeile). `/slim-footer` vergibt Zeilennummern auf einer Zahlengeraden (**positiv = über der Hauptzeile, negativ = darunter**); **gleiche Nummer = gemeinsame Zeile** (durch ein Leerzeichen getrennt), unterschiedliche Nummern = eigene Zeilen. Das Menü bietet ±1..±9 (18 Slots); die Konfigurationsdatei akzeptiert beliebige Ganzzahlen in ±99
 - **Verwerfungsreihenfolge** (höhere Nummer zuerst): `cost(5) → tps(4) → git(3) → CTX(2) → model(1) → Berechtigungsmodus (0, nie verworfen)`
-- **Berechtigungsmodus als First-Class-Bürger**: Das `yolo` von permission-system wird als gelbes ` AUTO `-Badge gerendert (keine nackte Textzeile mehr); `plan` → ` PLAN ` und `ask` → ` ASK WHEN NEED ` sind reserviert; andere Extension-Status erhalten ein graues Badge
+- **Berechtigungsmodus als First-Class-Bürger**: Das `auto-approve` von permission-system wird als gelbes ` AUTO `-Badge gerendert (keine nackte Textzeile mehr); `plan` → ` PLAN ` und `ask` → ` ASK WHEN NEED ` sind reserviert; andere Extension-Status erhalten ein graues Badge
 - **Zwei Themes**, umschaltbar über `/slim-footer`:
   - `badges` (A): alle Badges invertiert, FACC-Stil
   - `mixed` (B): farbige Status-Badges + gedämpfter Datentext, reizarm
@@ -46,7 +46,7 @@ Breites Terminal (badges-Theme, invertierte Echtfarb-Badges): Modus / Modell + D
 
 ## Installation
 
-`npm:pi-slim-footer` (oder einen lokalen Pfad) zu `packages` in `~/.pi/agent/settings.json` hinzufügen und `npm:statusline-pi` entfernen (beide übernehmen den Footer):
+`npm:pi-slim-footer` (oder einen lokalen Pfad) zu `packages` in `~/.pi/agent/settings.json` hinzufügen und alle anderen Footer-Erweiterungen entfernen (sie konkurrieren um die Kontrolle des Footers):
 
 ```json
 {
@@ -89,12 +89,12 @@ Breites Terminal (badges-Theme, invertierte Echtfarb-Badges): Modus / Modell + D
 
 | Segment | Quelle |
 |---|---|
-| Modus-Badge | Einträge in `footerData.getExtensionStatuses()`, deren Wert ein bekannter Modus ist (yolo/plan/ask) |
+| Modus-Badge | Einträge in `footerData.getExtensionStatuses()`, deren Wert ein bekannter Modus ist (auto-approve/plan/ask) |
 | Plugin-Zeilen | Alle übrigen Einträge aus `footerData.getExtensionStatuses()`, aufgeteilt nach `pluginLines` |
 | Modell / Denkstufe | `ctx.model` + `pi.getThinkingLevel()` |
 | CTX | `ctx.model.contextWindow` + `ctx.getContextUsage().tokens` |
 | git | `footerData.getGitBranch()` (in pi eingebaut, kein git-Exec) |
-| tps | Geschätzt aus `message_start/update/end`-Events (von statusline-pi übernommen) |
+| tps | Geschätzt aus `message_start/update/end`-Events |
 | Kosten | Summe der `usage.cost.total` der Assistant-Nachrichten entlang des Session-Zweigs |
 
 ## Tests (E2E)

@@ -1,9 +1,9 @@
 // demo.mjs — pi-slim-footer 一行设计稿 v2（低饱和版）
 // 运行：node demo.mjs
 // 设计语言抄 famous-anime-cache-countdown（FACC）：反白徽章 + braille 条 + WCAG contrastFg
-// v2 变更：① 全调色板降饱和（HSL sat×0.45）；② yolo 徽章改为权限模式徽章：
-//   yolo → ` AUTO `（绿）/ plan → ` PLAN `（紫）/ 默认 → ` ASK WHEN NEED `（灰）
-//   依据：permission-system 目前只发 "yolo"（src/config/status.ts:13），其余映射预留
+// v2 变更：① 全调色板降饱和（HSL sat×0.45）；② 权限模式徽章：
+//   auto-approve → ` AUTO `（黄）/ plan → ` PLAN `（紫）/ 默认 → ` ASK WHEN NEED `（灰）
+//   依据：permission-system 46.x 只发 "auto-approve"（src/authority/auto-approval.ts:58），其余映射预留
 
 const RESET = "\x1b[0m";
 const hexToRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -124,13 +124,14 @@ function ctxPhase(pct) {
 }
 
 // ── 权限模式徽章（核心卖点：扩展 status 一等公民）─────────────
-// permission-system 现状：yolo 时发 "yolo"，否则无 status（status.ts:13,25-28）
-// 映射表预留：yolo/auto→AUTO（黄）、plan→PLAN（紫）、ask/default→ASK WHEN NEED（灰）
+// permission-system 46.x 现状：开启 auto-approve 时发 "auto-approve"，否则无 status
+// （src/authority/auto-approval.ts:58,96-101）；yolo/auto 为 <=45 旧版别名，保留兼容
+// 映射表：auto-approve/yolo/auto→AUTO（黄）、plan→PLAN（紫）、ask/default→ASK WHEN NEED（灰）
 // 未知 status：原样展示，灰底（不抢戏）
 function modeBadge(status) {
 	if (status === undefined || status === null) return null;
-	const s = status.toLowerCase();
-	if (s === "yolo" || s === "auto") return style(" AUTO ", contrastFg(C.yellowBg), C.yellowBg);
+	const s = status.trim().toLowerCase();
+	if (s === "yolo" || s === "auto" || s.startsWith("auto-approve")) return style(" AUTO ", contrastFg(C.yellowBg), C.yellowBg);
 	if (s === "plan") return style(" PLAN ", "#ffffff", C.violetBg);
 	if (s === "ask" || s === "default" || s === "ask-when-need") return style(" ASK WHEN NEED ", "#ffffff", C.zincBg);
 	return style(` ${status} `, "#ffffff", C.zincBg); // 未知扩展 status：原样灰徽章
@@ -144,9 +145,9 @@ function tpsBg(tps) {
 	return badge("#f97316"); // 飙：橙
 }
 
-// ── 演示数据（对齐 statusline-pi 真实输出）─────────────────────
+// ── 演示数据（对齐真实会话输出）────────────────────────
 const INFO = {
-	status: "yolo", // 扩展 status 原文（permission-system 发的就是 "yolo"）
+	status: "auto-approve", // 扩展 status 原文（permission-system 46.x 发的就是 "auto-approve"）
 	ctxPct: 1.6,
 	ctxWin: "1M",
 	model: "kimi/k3",
@@ -228,8 +229,8 @@ console.log();
 console.log(style(" pi-slim-footer 设计稿 v2 ", "#ffffff", C.slateBg) + style("  低饱和 · 权限模式徽章 AUTO / PLAN / ASK WHEN NEED", C.dim));
 console.log();
 
-console.log(style(" 权限模式徽章（映射：yolo→AUTO，plan→PLAN，默认→ASK WHEN NEED，未知原样灰底）", C.dim));
-console.log("  " + [modeBadge("yolo"), modeBadge("plan"), modeBadge("ask"), modeBadge("some-other-status")].join(" "));
+console.log(style(" 权限模式徽章（映射：auto-approve→AUTO，plan→PLAN，默认→ASK WHEN NEED，未知原样灰底）", C.dim));
+console.log("  " + [modeBadge("auto-approve"), modeBadge("plan"), modeBadge("ask"), modeBadge("some-other-status")].join(" "));
 console.log();
 
 // ── 方案 A ──
@@ -261,7 +262,7 @@ console.log(style(" 图例 ", "#ffffff", C.zincBg));
 console.log(
 	"  " +
 		[
-			modeBadge("yolo") + style(" ← 权限模式徽章：扩展 status 一等公民（永不丢弃）", C.dim),
+			modeBadge("auto-approve") + style(" ← 权限模式徽章：扩展 status 一等公民（永不丢弃）", C.dim),
 			style(" CTX ", contrastFg(C.greenBg), C.greenBg) + style("⣿⣿⣶⣤⣀⣀⣀⣀", C.green) + style(" ← context 用量条（五段变色）", C.dim),
 			style(" kimi/k3 high ", "#e2e8f0", C.slateBg) + style(" ← 模型+思考档", C.dim),
 			style(" ⎇ main ", "#ffffff", C.violetBg) + style(" ← git 分支", C.dim),

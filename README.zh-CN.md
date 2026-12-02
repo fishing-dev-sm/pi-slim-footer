@@ -22,7 +22,7 @@
 
 > 截图为纯程序渲染（`scripts/screenshots.sh`：真实 `src/index.ts` 出 ANSI 行 → PIL 逐格画 PNG），无终端截图杂质。
 
-[pi](https://pi.dev) 的单行 footer 扩展——严格一行、真色徽章、窄终端智能丢弃。替代 statusline-pi。
+[pi](https://pi.dev) 的单行 footer 扩展——严格一行、真色徽章、窄终端智能丢弃。
 
 ## 效果
 
@@ -37,7 +37,7 @@
 - **主行严格单行**：我们自己的内容独占第 0 行，任何宽度下绝不换行；放不下按优先级丢弃
 - **插件行管理**：其他插件的 `setStatus` 内容必须另起一行（默认 -1，主行下方一行），`/slim-footer` 里按数轴坐标分配行号（**正数在主行上方，负数在下方**）；**同号挤一行**（一个空格分隔），异号各占一行。菜单提供 ±1..±9 共 18 个槽位，配置文件可手写 ±99 任意整数
 - **丢弃序**（数字大先丢）：`cost(5) → tps(4) → git(3) → CTX(2) → 模型(1) → 权限模式(0 永不丢)`
-- **权限模式一等公民**：permission-system 的 `yolo` 渲染为黄底 ` AUTO ` 徽章（不再是裸文本第二行）；预留 `plan`→` PLAN `、`ask`→` ASK WHEN NEED `；其他扩展 status 原样灰徽章
+- **权限模式一等公民**：permission-system 的 `auto-approve` 渲染为黄底 ` AUTO ` 徽章（不再是裸文本第二行）；预留 `plan`→` PLAN `、`ask`→` ASK WHEN NEED `；其他扩展 status 原样灰徽章
 - **两个主题**，`/slim-footer` 切换：
   - `badges`（A）：全反白徽章，FACC 风格
   - `mixed`（B）：状态彩色徽章 + 数据暗色文字，低刺激
@@ -46,7 +46,7 @@
 
 ## 安装
 
-`~/.pi/agent/settings.json` 的 `packages` 加 `npm:pi-slim-footer`（或本地路径），并移除 `npm:statusline-pi`（两者都会接管 footer）：
+`~/.pi/agent/settings.json` 的 `packages` 加 `npm:pi-slim-footer`（或本地路径），并移除其他所有 footer 扩展（它们会争夺 footer 控制权）：
 
 ```json
 {
@@ -89,12 +89,12 @@
 
 | 段 | 来源 |
 |---|---|
-| 模式徽章 | `footerData.getExtensionStatuses()` 中值为已知模式的项（yolo/plan/ask） |
+| 模式徽章 | `footerData.getExtensionStatuses()` 中值为已知模式的项（auto-approve/plan/ask） |
 | 插件行 | `footerData.getExtensionStatuses()` 中其余项，按 `pluginLines` 分行 |
 | 模型/思考档 | `ctx.model` + `pi.getThinkingLevel()` |
 | CTX | `ctx.model.contextWindow` + `ctx.getContextUsage().tokens` |
 | git | `footerData.getGitBranch()`（pi 内置，不 exec git） |
-| tps | `message_start/update/end` 事件估算（抄 statusline-pi） |
+| tps | `message_start/update/end` 事件估算 |
 | cost | 会话分支 assistant `usage.cost.total` 累计 |
 
 ## 测试（E2E）

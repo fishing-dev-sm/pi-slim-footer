@@ -22,7 +22,7 @@
 
 > 스크린샷은 순수하게 프로그램으로 렌더링됩니다 (`scripts/screenshots.sh`: 실제 `src/index.ts`가 ANSI 라인을 출력 → PIL이 셀 단위로 PNG를 그림) — 터미널 캡처 잡요소가 없습니다.
 
-[pi](https://pi.dev)용 한 줄 푸터 확장 — 엄격하게 한 줄, 트루컬러 배지, 좁은 터미널에서는 세그먼트를 스마트하게 버립니다. statusline-pi 대체제입니다.
+[pi](https://pi.dev)용 한 줄 푸터 확장 — 엄격하게 한 줄, 트루컬러 배지, 좁은 터미널에서는 세그먼트를 스마트하게 버립니다.
 
 ## 미리보기
 
@@ -37,7 +37,7 @@
 - **메인 라인은 엄격하게 한 줄**: 자체 콘텐츠가 0번 줄을 독점하며 어떤 너비에서도 줄바꿈되지 않습니다. 안 맞는 세그먼트는 우선순위 순으로 버림
 - **플러그인 라인 관리**: 다른 플러그인의 `setStatus` 콘텐츠는 반드시 별도 줄로 (기본값 `-1`, 메인 라인 바로 아래). `/slim-footer`에서 수직선 좌표로 줄 번호를 배정 (**양수 = 메인 라인 위, 음수 = 아래**). **같은 번호는 한 줄을 공유** (공백 하나로 구분), 다른 번호는 각각 별도 줄. 메뉴는 ±1..±9 총 18개 슬롯 제공, 설정 파일에서는 ±99 임의 정수 가능
 - **버림 순서** (숫자가 클수록 먼저 버림): `cost(5) → tps(4) → git(3) → CTX(2) → model(1) → 권한 모드(0, 절대 버리지 않음)`
-- **권한 모드 일급 시민**: permission-system의 `yolo`가 노란색 ` AUTO ` 배지로 렌더링 (더 이상 생텍스트 두 번째 줄 아님). `plan` → ` PLAN `, `ask` → ` ASK WHEN NEED ` 예약됨. 다른 확장 상태는 회색 배지
+- **권한 모드 일급 시민**: permission-system의 `auto-approve`가 노란색 ` AUTO ` 배지로 렌더링 (더 이상 생텍스트 두 번째 줄 아님). `plan` → ` PLAN `, `ask` → ` ASK WHEN NEED ` 예약됨. 다른 확장 상태는 회색 배지
 - **두 가지 테마**, `/slim-footer`로 전환:
   - `badges` (A): 전체 반전 배지, FACC 스타일
   - `mixed` (B): 상태 컬러 배지 + 차분한 데이터 텍스트, 저자극
@@ -46,7 +46,7 @@
 
 ## 설치
 
-`~/.pi/agent/settings.json`의 `packages`에 `npm:pi-slim-footer` (또는 로컬 경로) 를 추가하고 `npm:statusline-pi`를 제거하세요 (둘 다 푸터를 장악합니다):
+`~/.pi/agent/settings.json`의 `packages`에 `npm:pi-slim-footer` (또는 로컬 경로) 를 추가하고 다른 푸터 확장은 모두 제거하세요 (푸터 제어를 두고 경합합니다):
 
 ```json
 {
@@ -89,12 +89,12 @@
 
 | 세그먼트 | 소스 |
 |---|---|
-| 모드 배지 | `footerData.getExtensionStatuses()` 중 값이 알려진 모드 (yolo/plan/ask) 인 항목 |
+| 모드 배지 | `footerData.getExtensionStatuses()` 중 값이 알려진 모드 (auto-approve/plan/ask) 인 항목 |
 | 플러그인 줄 | `footerData.getExtensionStatuses()`의 나머지 항목을 `pluginLines`로 분배 |
 | 모델 / 사고 수준 | `ctx.model` + `pi.getThinkingLevel()` |
 | CTX | `ctx.model.contextWindow` + `ctx.getContextUsage().tokens` |
 | git | `footerData.getGitBranch()` (pi 내장, git 실행 안 함) |
-| tps | `message_start/update/end` 이벤트로 추정 (statusline-pi에서 차용) |
+| tps | `message_start/update/end` 이벤트로 추정 |
 | 비용 | 세션 브랜치의 assistant `usage.cost.total` 누적 |
 
 ## 테스트 (E2E)

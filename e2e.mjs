@@ -3,7 +3,7 @@
 // 链路：extension factory → pi.on/registerCommand → session_start → ctx.ui.setFooter →
 //       factory(tui, theme, footerData) → render(width) → 多行输出
 // 覆盖：双主题渲染、/slim-footer 切换主题与启停、插件行位置管理（数轴坐标：正上负下、默认同行 -1、
-//       同号挤一行、命令改行号、旧配置坐标轴迁移）、status 映射（yolo→AUTO / 未知→插件行 / 无）、
+//       同号挤一行、命令改行号、旧配置坐标轴迁移）、status 映射（auto-approve→AUTO / 旧版 yolo 兼容 / 未知→插件行 / 无）、
 //       git 分支有无、tps/cost 事件流、每行宽度断言
 // 产物：ANSI 真色输出 + PASS/FAIL 断言汇总（可重复运行，结束恢复原配置）
 
@@ -45,7 +45,7 @@ function check(name, cond) {
 }
 
 // ── 构造 fake pi / ctx / footerData ───────────────────────────
-function makeRuntime({ statuses = { ext0: "yolo" }, branch = "main", thinking = "high" } = {}) {
+function makeRuntime({ statuses = { ext0: "auto-approve" }, branch = "main", thinking = "high" } = {}) {
 	const handlers = {};
 	let commandDef = null;
 	let footerFactory = null;
@@ -102,9 +102,9 @@ function renderAllWidths(rt, label, expectedLines) {
 }
 
 try {
-	// ── 1) badges 主题 + yolo → AUTO 徽章在第 0 行，单行 ──
+	// ── 1) badges 主题 + auto-approve → AUTO 徽章在第 0 行，单行 ──
 	writeConfig({ theme: "badges" });
-	const rt = makeRuntime({ statuses: { "pi-permission-system": "yolo" }, branch: "main" });
+	const rt = makeRuntime({ statuses: { "pi-permission-system": "auto-approve" }, branch: "main" });
 	ext(rt.pi);
 	rt.fire("session_start");
 	check("session_start 后 setFooter 被调用", typeof rt.getFooter() === "function");
@@ -115,14 +115,21 @@ try {
 	rt.fire("message_update", { message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", delta: "x".repeat(400) } });
 	rt.fire("message_end", { message: { role: "assistant", usage: { output: 100, cost: { total: 0.006 } } } });
 
-	const lines1 = renderAllWidths(rt, "A badges · AUTO(yolo) · git main", 1);
-	check("AUTO 徽章在第 0 行", plain(lines1[0]).includes("AUTO"));
+	const lines1 = renderAllWidths(rt, "A badges · AUTO(auto-approve) · git main", 1);
+	check("AUTO 徽章在第 0 行（auto-approve）", plain(lines1[0]).includes("AUTO"));
+
+	// ── 1b) 旧版 yolo 别名仍映射 AUTO（向后兼容）──
+	const rtLegacy = makeRuntime({ statuses: { "pi-permission-system": "yolo" }, branch: "main" });
+	ext(rtLegacy.pi);
+	rtLegacy.fire("session_start");
+	const lines1b = renderAllWidths(rtLegacy, "A badges · AUTO(旧 yolo 兼容) · git main", 1);
+	check("旧 yolo 别名仍为 AUTO 徽章且不落插件行", plain(lines1b[0]).trimStart().startsWith("AUTO") && lines1b.length === 1);
 
 	// ── 2) /slim-footer 切换 mixed 主题 ──
 	rt.queueSelect("mixed   colored status + dim data theme (B)");
 	await rt.getCommand().handler("", rt.ctx);
 	check("切换后写配置 theme=mixed", JSON.parse(readFileSync(CONFIG_PATH, "utf8")).theme === "mixed");
-	renderAllWidths(rt, "B mixed · AUTO(yolo) · git main", 1);
+	renderAllWidths(rt, "B mixed · AUTO(auto-approve) · git main", 1);
 
 	// ── 3) 未知插件 status：默认另起 -1 行（下方），不混入我们的行 ──
 	writeConfig({ theme: "badges" });
@@ -169,6 +176,40 @@ try {
 	check("迁移后写入 axisMigrated 标记", migrated.axisMigrated === true);
 	const lines4c = renderAllWidths(rt2c, "A badges · 迁移后 swarm 仍在上方", 2);
 	check("迁移后视觉位置不变（swarm 在主行上方）", plain(lines4c[0]).includes("01a11146") && plain(lines4c[1]).includes("kimi-coding/k3"));
+
+	// ── 4d) pi-agy-acp 的 "agy" status → 第 0 行绿色徽章，紧跟 AUTO 且自身前后各有绿底空格 ──
+	writeConfig({ theme: "badges" });
+	const rtAgy = makeRuntime({
+		statuses: { "pi-permission-system": "auto-approve", agy: "agy: gemini-3-pro high plan" },
+		branch: "main",
+	});
+	ext(rtAgy.pi);
+	rtAgy.fire("session_start");
+	const lines4d = renderAllWidths(rtAgy, "A badges · AUTO + agy 绿徽章", 1);
+	const p4d = plain(lines4d[0]);
+	check("agy 紧跟 AUTO（黄底尾空格+绿底前导空格，无缝拼接）", p4d.includes("AUTO  agy: gemini-3-pro high plan"));
+	check("agy 绿底徽章前后各带自己的空格", /\x1b\[48;2;[\d;]+m agy: gemini-3-pro high plan /.test(lines4d[0]));
+	check("AUTO 与 agy 之间无缝紧贴（无无底色间隔空格）", / AUTO \x1b\[0m\x1b\[38;2;[\d;]+m\x1b\[48;2;[\d;]+m agy: gemini-3-pro high plan /.test(lines4d[0]));
+	check("agy 不另起插件行", lines4d.length === 1);
+
+	// ── 4e) 未开 auto-approve 时，agy 徽章仍单独出现在主行 ──
+	const rtAgy2 = makeRuntime({ statuses: { agy: "agy: 未启动" }, branch: "main" });
+	ext(rtAgy2.pi);
+	rtAgy2.fire("session_start");
+	const lines4e = renderAllWidths(rtAgy2, "A badges · 仅 agy（无模式徽章）", 1);
+	check("无模式徽章时 agy 仍在主行且为徽章", plain(lines4e[0]).includes("agy: 未启动"));
+
+	// ── 4f) mixed 主题下 agy 同样是绿色徽章，紧跟 AUTO 且自带前导空格 ──
+	writeConfig({ theme: "mixed" });
+	const rtAgy3 = makeRuntime({
+		statuses: { "pi-permission-system": "auto-approve", agy: "agy: gemini-3-pro high" },
+		branch: "main",
+	});
+	ext(rtAgy3.pi);
+	rtAgy3.fire("session_start");
+	const lines4f = renderAllWidths(rtAgy3, "B mixed · AUTO + agy 绿徽章", 1);
+	check("mixed 主题 agy 紧跟 AUTO 且自带绿底前导空格", plain(lines4f[0]).includes("AUTO  agy: gemini-3-pro high"));
+	check("mixed 主题 agy 绿底徽章自带前导空格", /\x1b\[48;2;[\d;]+m agy: gemini-3-pro high /.test(lines4f[0]));
 
 	// ── 5) 无 status + disable/enable ──
 	writeConfig({ theme: "badges" });

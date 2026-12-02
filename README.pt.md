@@ -22,7 +22,7 @@ Tema **mixed** (selos de estado coloridos + texto de dados discreto)
 
 > As capturas são renderizadas de forma puramente programática (`scripts/screenshots.sh`: o `src/index.ts` real emite linhas ANSI → PIL desenha o PNG célula a célula) — sem artefatos de captura de terminal.
 
-Uma extensão de rodapé de uma única linha para o [pi](https://pi.dev) — estritamente uma linha, selos em cores reais, descarte inteligente de segmentos em terminais estreitos. Substitui o statusline-pi.
+Uma extensão de rodapé de uma única linha para o [pi](https://pi.dev) — estritamente uma linha, selos em cores reais, descarte inteligente de segmentos em terminais estreitos.
 
 ## Prévia
 
@@ -37,7 +37,7 @@ Terminal largo (tema badges, selos invertidos em cores reais): modo / modelo + n
 - **Linha principal estritamente única**: nosso conteúdo é dono da linha 0 e nunca quebra em nenhuma largura; segmentos que não cabem são descartados por prioridade
 - **Gerenciamento de linhas de plugins**: o conteúdo `setStatus` de outros plugins deve ir para linhas separadas (padrão `-1`, logo abaixo da linha principal). O `/slim-footer` atribui números de linha em um eixo numérico (**positivo = acima da linha principal, negativo = abaixo**); **mesmo número = compartilham uma linha** (separados por um espaço), números diferentes = linhas separadas. O menu oferece ±1..±9 (18 posições); o arquivo de configuração aceita qualquer inteiro em ±99
 - **Ordem de descarte** (número maior descarta primeiro): `cost(5) → tps(4) → git(3) → CTX(2) → model(1) → modo de permissão (0, nunca descartado)`
-- **Modo de permissão como cidadão de primeira classe**: o `yolo` do permission-system vira um selo amarelo ` AUTO ` (não mais uma segunda linha de texto puro); `plan` → ` PLAN ` e `ask` → ` ASK WHEN NEED ` estão reservados; demais estados de extensões recebem um selo cinza
+- **Modo de permissão como cidadão de primeira classe**: o `auto-approve` do permission-system vira um selo amarelo ` AUTO ` (não mais uma segunda linha de texto puro); `plan` → ` PLAN ` e `ask` → ` ASK WHEN NEED ` estão reservados; demais estados de extensões recebem um selo cinza
 - **Dois temas**, alternados via `/slim-footer`:
   - `badges` (A): todos os selos invertidos, estilo FACC
   - `mixed` (B): selos de estado coloridos + texto de dados discreto, baixa estimulação
@@ -46,7 +46,7 @@ Terminal largo (tema badges, selos invertidos em cores reais): modo / modelo + n
 
 ## Instalação
 
-Adicione `npm:pi-slim-footer` (ou um caminho local) a `packages` em `~/.pi/agent/settings.json`, e remova `npm:statusline-pi` (ambos assumem o rodapé):
+Adicione `npm:pi-slim-footer` (ou um caminho local) a `packages` em `~/.pi/agent/settings.json`, e remova quaisquer outras extensões de rodapé (elas disputam o controle do rodapé):
 
 ```json
 {
@@ -89,12 +89,12 @@ Adicione `npm:pi-slim-footer` (ou um caminho local) a `packages` em `~/.pi/agent
 
 | Segmento | Fonte |
 |---|---|
-| Selo de modo | Entradas de `footerData.getExtensionStatuses()` cujo valor é um modo conhecido (yolo/plan/ask) |
+| Selo de modo | Entradas de `footerData.getExtensionStatuses()` cujo valor é um modo conhecido (auto-approve/plan/ask) |
 | Linhas de plugins | Demais entradas de `footerData.getExtensionStatuses()`, distribuídas por `pluginLines` |
 | Modelo / nível de raciocínio | `ctx.model` + `pi.getThinkingLevel()` |
 | CTX | `ctx.model.contextWindow` + `ctx.getContextUsage().tokens` |
 | git | `footerData.getGitBranch()` (embutido no pi, sem executar git) |
-| tps | Estimado a partir dos eventos `message_start/update/end` (emprestado do statusline-pi) |
+| tps | Estimado a partir dos eventos `message_start/update/end` |
 | custo | Soma de `usage.cost.total` das mensagens assistant ao longo do ramo de sessão |
 
 ## Testes (E2E)
