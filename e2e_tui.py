@@ -3,7 +3,7 @@
 
 两个场景：
   A: cols=110 宽终端，cwd=~/code/pi-fleet（git 仓库）——验证 model/CTX/git 徽章 ANSI 指纹、
-     footer 单行、无裸 "yolo" 行（statusline-pi 已禁用，冲突源移除）
+     footer 单行、无裸 "yolo" 行（其他 footer 扩展已移除，无 setFooter 竞态）
   B: cols=52 窄终端——验证按优先级丢弃 + 仍严格单行
 
 用法: python3 e2e_tui.py
@@ -141,7 +141,7 @@ def asserts_a(raw):
         row_start = region.rfind(b"\x1b[2K")  # MANAGER 所在行清行序列之后
         seg = region[row_start:] if row_start >= 0 else region
         check("[A] swarm 行无前导灰块（zinc 底）", PLUGIN_BG.encode() not in seg)
-    # 无裸 yolo 行（statusline-pi 旧行为）
+    # 无裸 yolo 行（旧式 footer 扩展行为）
     lines = visible_lines(raw)
     bare_yolo = [l for l in lines if l.strip() == "yolo"]
     check("[A] 无裸 'yolo' 独立行", not bare_yolo)
@@ -170,7 +170,7 @@ report = ["# pi-slim-footer E2E 报告", "",
           "## 明细", ""]
 report += [f"- {'✅' if ok else '❌'} {n}" for n, ok in results]
 report += ["", "## 原始日志", "", "- `A.log`（cols=110, ~/code/pi-fleet）", "- `B.log`（cols=52, ~/code/pi-fleet）",
-           "", "复现：`python3 e2e_tui.py`（需 settings.json 已挂载 ../../code/pi-slim-footer 且移除 statusline-pi）"]
+           "", "复现：`python3 e2e_tui.py`（需 settings.json 已挂载 ../../code/pi-slim-footer 且移除其他 footer 扩展）"]
 (OUT / "report.md").write_text("\n".join(report), encoding="utf-8")
 
 print(f"\n{'🎉' if not failed else '💥'} {passed} PASS / {len(failed)} FAIL → docs/e2e/report.md")

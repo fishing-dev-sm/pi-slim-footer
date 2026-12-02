@@ -1,6 +1,6 @@
 # pi-slim-footer 计划书
 
-> 一个 1-line footer 扩展，用于替换 pi 默认 footer 与 statusline-pi，收编并美化扩展状态文本（如 permission-system 的 "yolo"）。
+> 一个 1-line footer 扩展，用于接管 pi 默认 footer，收编并美化扩展状态文本（如 permission-system 的 "yolo"）。
 
 - 包名：`pi-slim-footer`（已核对 npm，未被占用，2026-10-06）
 - 项目路径：`~/code/pi-slim-footer`
@@ -15,11 +15,7 @@
 1. **权限状态文字**：`@gotgenes/pi-permission-system` 在 yolo 模式下通过 `ctx.ui.setStatus()` 向 footer 输出一个裸文本 "yolo"。
    - 位置：`~/.pi/agent/npm/node_modules/@gotgenes/pi-permission-system/src/config/status.ts:31`
    - 该包配置只开放热键映射、终端通知、行数预算，无样式/文案配置。
-2. **footer 整体**：当前 footer 由 `statusline-pi` 渲染，它调用 `ctx.ui.setFooter()` 替换了 pi 默认 footer。
-   - 位置：`~/.pi/agent/npm/node_modules/statusline-pi/src/index.ts:265`
-   - 扩展 status 的渲染在 `:324-327`：`getExtensionStatuses()` 取出的文本**不加任何样式**，`truncateToWidth` 后追加为独立一行——这就是 "yolo" 丑的直接原因。
-   - 配置（`~/.pi/agent/statusline-pi.json`）只有 `enabled` 开关。
-   - pi 原生默认 footer 更简陋，用户明确表示"原版的 footer 更丑"。
+2. **footer 整体**：pi 默认 footer 过于简陋，且其他 footer 扩展调用 `ctx.ui.setFooter()` 接管后，对扩展 status 的渲染**不加任何样式**，truncate 后追加为独立一行——这就是 "yolo" 丑的直接原因。用户明确表示"原版的 footer 更丑"。
 
 ## 2. 关键事实（调研结论）
 
@@ -45,8 +41,8 @@
 ## 4. 产品定义
 
 - **一句话**：单行（1-line）footer，所有信息压进一行，宽度不够时按优先级丢弃段落，**绝不换行**。
-- **核心卖点**（与 statusline-pi 的差异化）：
-  1. 严格单行——statusline-pi 在窄终端会 wrap 成多行，本包 wrap 是设计禁区。
+- **核心卖点**（与其他 footer 扩展的差异化）：
+  1. 严格单行——常见 footer 扩展在窄终端会 wrap 成多行，本包 wrap 是设计禁区。
   2. 扩展 status（如 "yolo"）一等公民：上色（yolo 用 `error`/`warning`）、加图标/括号、收进主行而非另起一行。
   3. 每个段落可配置开关与顺序（JSON 配置）。
 
@@ -59,7 +55,7 @@
 | P2 | context 用量 | `ctx.sessionManager` token 统计 | 只留百分比 |
 | P3 | git 分支 | `footerData.getGitBranch()` | 截断分支名 |
 | P4 | 目录 | `path.basename(ctx.cwd)` | 最先丢弃 |
-| P5（可选） | cost / tps / CPU·MEM | 抄自 statusline-pi 的实现 | 默认关闭，配置开启 |
+| P5（可选） | cost / tps / CPU·MEM | 自行实现 | 默认关闭，配置开启 |
 
 > 待用户确认：最终保留哪些段、顺序、分隔符样式。
 
@@ -81,7 +77,7 @@ pi-slim-footer/
 ## 7. 安装与验证
 
 1. 开发期：`~/.pi/agent/settings.json` 的 `packages` 加 `"../../code/pi-slim-footer"`（本地路径）。
-2. 同时移除/禁用 `statusline-pi`（两者都调 `setFooter`，会冲突）。
+2. 同时移除/禁用其他 footer 扩展（都调 `setFooter`，会竞态冲突）。
 3. E2E 验证（遵循项目规则：只做 E2E，不写单测）：
    - 启动 pi 交互会话，确认 footer 单行渲染；
    - 开 yolo 模式，确认 "yolo" 以新样式出现在主行；
@@ -93,7 +89,7 @@ pi-slim-footer/
 
 1. **设计风格**：走 `opscope-tui-style` 科幻面板美学，还是极简纯文字风？（用户尚未拍板）
 2. **段落取舍**：第 5 节的 P0–P5 列表需用户确认。
-3. 是否复用 statusline-pi 的 cost/tps/CPU 采样逻辑（抄代码 vs 依赖它共存——后者不可行，setFooter 互斥）。
+3. cost/tps/CPU 采样逻辑自行实现（与其他 footer 扩展共存不可行，setFooter 互斥竞态）。
 
 ## 9. 不做的事（Non-goals）
 
@@ -106,7 +102,7 @@ pi-slim-footer/
 
 - ✅ `src/index.ts`：setFooter 全接管，双主题，/slim-footer 命令切换
 - ✅ E2E：`e2e.mjs` 30/30 PASS（模拟 runtime 全链路）；`e2e_tui.py` 11/11 PASS（真实 pi TUI pty 驱动，产物 docs/e2e/report.md + A.log/B.log）
-- ✅ 已挂载 `~/.pi/agent/settings.json`（移除 statusline-pi，插首位 `../../code/pi-slim-footer`）
+- ✅ 已挂载 `~/.pi/agent/settings.json`（移除其他 footer 扩展，插首位 `../../code/pi-slim-footer`）
 - ✅ npm publish 占名：`pi-slim-footer` 已发布（0.1.0 → 0.2.0 → 0.2.1，public）
 
 ### 实现期对计划的两处修正

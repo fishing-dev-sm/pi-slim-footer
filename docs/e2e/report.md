@@ -25,4 +25,4 @@
 - `A.log`（cols=110, ~/code/pi-fleet）
 - `B.log`（cols=52, ~/code/pi-fleet）
 
-复现：`python3 e2e_tui.py`（需 settings.json 已挂载 ../../code/pi-slim-footer 且移除 statusline-pi）
+复现：`python3 e2e_tui.py`（需 settings.json 已挂载 ../../code/pi-slim-footer 且移除其他 footer 扩展）
