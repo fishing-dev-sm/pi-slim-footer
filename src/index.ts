@@ -299,14 +299,16 @@ function segmentsMixed(info: FooterInfo, style: StyleFn, pal: Palette): Seg[] {
 	return segs;
 }
 
-// ── agy 徽章（pi-agy-acp 的 status key="agy"，文本形如 `gemini-4-neon · high`）──
-// 紧跟在模式徽章之后（无缝紧贴），且自身按徽章规则保留前后各一个同底色空格（` ${body} `）
+// ── agy 徽章（pi-agy-acp 的 status key="agy"，文本形如 `agy: gemini-3-pro high plan`）──
+// 紧跟在模式徽章之后，与 AUTO 之间恰好一个空格：modeBadge 自带尾空格，故 tight 时本段不再要前导空格
 const AGY_STATUS_KEY = "agy";
 function agySeg(info: FooterInfo, style: StyleFn, pal: Palette): Seg | null {
 	if (!info.agyStatus) return null;
 	const body = info.agyStatus;
 	const fg = contrastFg(pal.greenBg);
-	return [0, style(` ${body} `, fg, pal.greenBg), info.modeStatuses.length > 0];
+	return info.modeStatuses.length > 0
+		? [0, style(`${body} `, fg, pal.greenBg), true] // 无前导空格 + tight → 恰一个空格
+		: [0, style(` ${body} `, fg, pal.greenBg)]; // 单独成段时自带行首缩进
 }
 
 // ── 组装：左段群 + 右对齐目录；超宽按优先级丢弃（数字大的先丢，同级从后往前丢）──
