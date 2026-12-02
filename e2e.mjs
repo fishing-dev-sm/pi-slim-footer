@@ -177,7 +177,7 @@ try {
 	const lines4c = renderAllWidths(rt2c, "A badges · 迁移后 swarm 仍在上方", 2);
 	check("迁移后视觉位置不变（swarm 在主行上方）", plain(lines4c[0]).includes("01a11146") && plain(lines4c[1]).includes("kimi-coding/k3"));
 
-	// ── 4d) pi-agy-acp 的 "agy" status → 第 0 行绿色徽章，紧跟 AUTO、间隔恰一个空格 ──
+	// ── 4d) pi-agy-acp 的 "agy" status → 第 0 行绿色徽章，紧跟 AUTO 且自身前后各有绿底空格 ──
 	writeConfig({ theme: "badges" });
 	const rtAgy = makeRuntime({
 		statuses: { "pi-permission-system": "auto-approve", agy: "agy: gemini-3-pro high plan" },
@@ -187,9 +187,9 @@ try {
 	rtAgy.fire("session_start");
 	const lines4d = renderAllWidths(rtAgy, "A badges · AUTO + agy 绿徽章", 1);
 	const p4d = plain(lines4d[0]);
-	check("agy 紧跟 AUTO 且间隔恰一个空格", p4d.includes(" AUTO agy: gemini-3-pro high plan"));
-	check("AUTO 与 agy 之间不是两个空格", !p4d.includes(" AUTO  agy:"));
-	check("agy 是反白徽章（有绿底，不是裸文本）", /\x1b\[48;2;66;101;79magy: gemini-3-pro high plan /.test(lines4d[0]));
+	check("agy 紧跟 AUTO（黄底尾空格+绿底前导空格，无缝拼接）", p4d.includes("AUTO  agy: gemini-3-pro high plan"));
+	check("agy 绿底徽章前后各带自己的空格", /\x1b\[48;2;[\d;]+m agy: gemini-3-pro high plan /.test(lines4d[0]));
+	check("AUTO 与 agy 之间无缝紧贴（无无底色间隔空格）", / AUTO \x1b\[0m\x1b\[38;2;[\d;]+m\x1b\[48;2;[\d;]+m agy: gemini-3-pro high plan /.test(lines4d[0]));
 	check("agy 不另起插件行", lines4d.length === 1);
 
 	// ── 4e) 未开 auto-approve 时，agy 徽章仍单独出现在主行 ──
@@ -199,7 +199,7 @@ try {
 	const lines4e = renderAllWidths(rtAgy2, "A badges · 仅 agy（无模式徽章）", 1);
 	check("无模式徽章时 agy 仍在主行且为徽章", plain(lines4e[0]).includes("agy: 未启动"));
 
-	// ── 4f) mixed 主题下 agy 同样是绿色徽章，仍与 AUTO 间隔恰一个空格 ──
+	// ── 4f) mixed 主题下 agy 同样是绿色徽章，紧跟 AUTO 且自带前导空格 ──
 	writeConfig({ theme: "mixed" });
 	const rtAgy3 = makeRuntime({
 		statuses: { "pi-permission-system": "auto-approve", agy: "agy: gemini-3-pro high" },
@@ -208,8 +208,8 @@ try {
 	ext(rtAgy3.pi);
 	rtAgy3.fire("session_start");
 	const lines4f = renderAllWidths(rtAgy3, "B mixed · AUTO + agy 绿徽章", 1);
-	check("mixed 主题 agy 紧跟 AUTO 且间隔恰一个空格", plain(lines4f[0]).includes(" AUTO agy: gemini-3-pro high"));
-	check("mixed 主题 AUTO 与 agy 之间不是两个空格", !plain(lines4f[0]).includes(" AUTO  agy:"));
+	check("mixed 主题 agy 紧跟 AUTO 且自带绿底前导空格", plain(lines4f[0]).includes("AUTO  agy: gemini-3-pro high"));
+	check("mixed 主题 agy 绿底徽章自带前导空格", /\x1b\[48;2;[\d;]+m agy: gemini-3-pro high /.test(lines4f[0]));
 
 	// ── 5) 无 status + disable/enable ──
 	writeConfig({ theme: "badges" });
